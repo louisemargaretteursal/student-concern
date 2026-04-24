@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ConcernTrack – Sign In</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+    <!-- Supabase CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="supabase.js"></script>
+
+    <div class="auth-bg">
+        <div class="auth-card">
+            <!-- Brand — always visible -->
+<div class="auth-logo">
+    <img src="logo.png" alt="Company Logo" width="35" height="30">
+</div>
+            <div class="auth-title">ConcernTrack</div>
+            <div class="auth-sub" id="auth-sub-text">Student Concern Management System</div>
+            <div class="auth-divider"></div>
+
+            <!-- ══════════════════════════════════════
+                 VIEW 1 — SIGN IN
+            ══════════════════════════════════════ -->
+            <div id="view-login">
+                <div id="login-error" class="err-box" style="display:none;">✕ Invalid email or password. Please try again.</div>
+                <div id="login-success" style="display:none;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:12px 14px;margin-bottom:12px;font-size:13px;color:#065f46;line-height:1.5;"></div>
+                <div id="deactivated-banner" style="display:none;background:#fffbeb;border:1px solid #fcd34d;border-radius:10px;padding:13px 15px;margin-bottom:4px;font-size:13px;color:#92400e;line-height:1.6;">
+                    🔒 <strong>Account Deactivated</strong><br>
+                    Your account has been deactivated. Please contact the administrator for support.
+                </div>
+                <div class="fg">
+                    <label class="fl">Email Address</label>
+                    <input class="fi" id="login-email" type="email" placeholder="your@uv.edu.ph"
+                        onkeydown="if(event.key==='Enter')document.getElementById('login-pw').focus()" />
+                </div>
+                <div class="fg">
+                    <label class="fl">Password</label>
+                    <div class="pw-wrap">
+                        <input class="fi" type="password" id="login-pw" placeholder="Enter your password"
+                            onkeydown="if(event.key==='Enter')doLogin()" />
+                        <button class="pw-eye" onclick="togglePw('login-pw')" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div style="text-align:right;margin:-6px 0 14px;">
+                    <button onclick="showView('forgot')" style="background:none;border:none;font-size:12px;color:var(--cg);cursor:pointer;font-weight:600;padding:0;font-family:inherit;">Forgot password?</button>
+                </div>
+                <button class="btn-main" id="login-btn" onclick="doLogin()">Sign In</button>
+                <button class="btn-sec" onclick="window.location.href='register.html'">Register as Student</button>
+                <button class="btn-sec" onclick="window.location.href='index.html'">Back</button>
+            </div>
+
+            <!-- ══════════════════════════════════════
+                 VIEW 2 — FORGOT PASSWORD
+            ══════════════════════════════════════ -->
+            <div id="view-forgot" style="display:none;">
+                <div id="forgot-msg" style="display:none;border-radius:10px;padding:12px 14px;margin-bottom:14px;font-size:13px;line-height:1.5;"></div>
+                <p style="font-size:13px;color:var(--n500);margin:0 0 18px;line-height:1.6;">
+                    Enter your registered email and we'll send you a secure reset link.
+                </p>
+                <div class="fg">
+                    <label class="fl">Email Address</label>
+                    <input class="fi" id="forgot-email" type="email" placeholder="your@uv.edu.ph"
+                        onkeydown="if(event.key==='Enter')doForgotPassword()" />
+                </div>
+                <button class="btn-main" id="forgot-btn" onclick="doForgotPassword()">Send Reset Link</button>
+                <button class="btn-sec" onclick="showView('login')">← Back to Sign In</button>
+            </div>
+
+            <!-- ══════════════════════════════════════
+                 VIEW 3 — SET NEW PASSWORD
+                 (shown when Supabase reset token detected)
+            ══════════════════════════════════════ -->
+            <div id="view-reset" style="display:none;">
+                <p style="font-size:13px;color:var(--n500);margin:0 0 18px;line-height:1.6;">
+                    Choose a new password for your account.
+                </p>
+                <div id="reset-error" class="err-box" style="display:none;"></div>
+                <div class="fg">
+                    <label class="fl">New Password</label>
+                    <div class="pw-wrap">
+                        <input class="fi" type="password" id="reset-pw" placeholder="Minimum 8 characters"
+                            onkeydown="if(event.key==='Enter')document.getElementById('reset-confirm').focus()" />
+                        <button class="pw-eye" onclick="togglePw('reset-pw')" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <div class="fg">
+                    <label class="fl">Confirm Password</label>
+                    <div class="pw-wrap">
+                        <input class="fi" type="password" id="reset-confirm" placeholder="Confirm new password"
+                            onkeydown="if(event.key==='Enter')doResetPassword()" />
+                        <button class="pw-eye" onclick="togglePw('reset-confirm')" type="button">
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                                <circle cx="12" cy="12" r="3" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+                <button class="btn-main" id="reset-btn" onclick="doResetPassword()">Update Password</button>
+            </div>
+
+            <div class="auth-foot" style="margin-top:14px;font-size:11px;color:var(--n300);">
+                University of the Visayas · ConcernTrack
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ── View switcher ──
+        function showView(name) {
+            ['login', 'forgot', 'reset'].forEach(v =>
+                document.getElementById('view-' + v).style.display = (v === name ? 'block' : 'none')
+            );
+            const subs = { login: 'Student Concern Management System', forgot: 'Password Recovery', reset: 'Set New Password' };
+            document.getElementById('auth-sub-text').textContent = subs[name] || '';
+        }
+
+        function togglePw(id) {
+            const i = document.getElementById(id);
+            i.type = i.type === 'password' ? 'text' : 'password';
+        }
+
+        // ── Page init ──
+        async function initLogin() {
+            // Detect Supabase password reset redirect (hash contains type=recovery)
+            if (window.location.hash.includes('type=recovery')) {
+                // Give Supabase a moment to parse the token and set the session
+                await new Promise(r => setTimeout(r, 400));
+                history.replaceState(null, '', window.location.pathname);
+                showView('reset');
+                return;
+            }
+
+            // Show deactivated banner if redirected from a dashboard
+            if (sessionStorage.getItem('account_deactivated')) {
+                sessionStorage.removeItem('account_deactivated');
+                document.getElementById('deactivated-banner').style.display = 'block';
+                document.getElementById('login-error').style.display = 'none';
+            }
+
+            // If already signed in with an active account, redirect to role page
+            const { data: { session } } = await sb.auth.getSession();
+            if (session) {
+                const profile = await getCurrentProfile();
+                if (profile) {
+                    window.location.href = ROLE_PAGES[profile.role] || 'student.html';
+                    return;
+                }
+            }
+        }
+
+        // ── Sign In ──
+        async function doLogin() {
+            const email = document.getElementById('login-email').value.trim().toLowerCase();
+            const pw    = document.getElementById('login-pw').value;
+            const errEl = document.getElementById('login-error');
+            const btn   = document.getElementById('login-btn');
+
+            errEl.style.display = 'none';
+            document.getElementById('deactivated-banner').style.display = 'none';
+
+            if (!email || !pw) {
+                errEl.textContent = '✕ Please enter your email and password.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            btn.textContent = 'Signing in…';
+            btn.disabled = true;
+
+            const { data, error } = await sb.auth.signInWithPassword({ email, password: pw });
+
+            if (error || !data.session) {
+                errEl.textContent = '✕ Invalid email or password. Please try again.';
+                errEl.style.display = 'block';
+                document.getElementById('login-pw').value = '';
+                btn.textContent = 'Sign In';
+                btn.disabled = false;
+                return;
+            }
+
+            // Refresh session to ensure RLS context is updated
+            await sb.auth.refreshSession();
+            await new Promise(r => setTimeout(r, 500));
+
+            // Fetch profile to get role
+            const { data: profile, error: profileErr } = await sb
+                .from('profiles').select('*').eq('id', data.session.user.id).single();
+
+            if (profileErr) {
+                console.error('❌ Profile query error:', profileErr);
+            }
+
+            if (profileErr || !profile) {
+                // Retry once with extended wait
+                await new Promise(r => setTimeout(r, 1000));
+                const { data: profile2, error: profileErr2 } = await sb
+                    .from('profiles').select('*').eq('id', data.session.user.id).single();
+                if (profileErr2 || !profile2) {
+                    errEl.textContent = '✕ Account profile not found. Please contact the administrator.';
+                    errEl.style.display = 'block';
+                    await sb.auth.signOut();
+                    btn.textContent = 'Sign In';
+                    btn.disabled = false;
+                    return;
+                }
+                // Use retry result
+                doLoginFinalize(profile2, btn);
+                return;
+            }
+
+            doLoginFinalize(profile, btn);
+        }
+
+        function doLoginFinalize(profile, btn) {
+            // Block deactivated accounts
+            if (profile?.is_active === false) {
+                document.getElementById('deactivated-banner').style.display = 'block';
+                document.getElementById('login-error').style.display = 'none';
+                sb.auth.signOut();
+                btn.textContent = 'Sign In';
+                btn.disabled = false;
+                return;
+            }
+            // Redirect by role
+            window.location.href = ROLE_PAGES[profile.role] || 'student.html';
+        }
+
+        // ── Forgot Password ──
+        async function doForgotPassword() {
+            const email = document.getElementById('forgot-email').value.trim().toLowerCase();
+            const btn   = document.getElementById('forgot-btn');
+            const msg   = document.getElementById('forgot-msg');
+
+            msg.style.display = 'none';
+
+            if (!email) {
+                msg.textContent = '✕ Please enter your email address.';
+                msg.style.cssText = 'display:block;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;font-size:13px;color:#991b1b;';
+                return;
+            }
+
+            btn.textContent = 'Checking…';
+            btn.disabled = true;
+
+            // Step 1: Check if email is registered before sending
+            const { data: isRegistered, error: checkErr } = await sb.rpc('check_email_registered', { p_email: email });
+
+            if (checkErr) {
+                msg.textContent = '✕ Something went wrong. Please try again.';
+                msg.style.cssText = 'display:block;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;font-size:13px;color:#991b1b;';
+                btn.textContent = 'Send Reset Link';
+                btn.disabled = false;
+                return;
+            }
+
+            if (!isRegistered) {
+                msg.textContent = '✕ No account found with that email address. Please check and try again.';
+                msg.style.cssText = 'display:block;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;font-size:13px;color:#991b1b;';
+                btn.textContent = 'Send Reset Link';
+                btn.disabled = false;
+                return;
+            }
+
+            // Step 2: Email exists — send the reset link
+            btn.textContent = 'Sending…';
+            const redirectTo = window.location.origin + window.location.pathname;
+            const { error: resetErr } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
+
+            if (resetErr) {
+                msg.textContent = '✕ Failed to send reset email. Please try again.';
+                msg.style.cssText = 'display:block;background:#fef2f2;border:1px solid #fecaca;border-radius:10px;padding:12px 14px;font-size:13px;color:#991b1b;';
+            } else {
+                msg.innerHTML = '✓ A password reset link has been sent to <strong>' + email + '</strong>. Please check your inbox.';
+                msg.style.cssText = 'display:block;background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);border-radius:10px;padding:12px 14px;font-size:13px;color:#065f46;line-height:1.5;';
+            }
+
+            btn.textContent = 'Send Reset Link';
+            btn.disabled = false;
+        }
+
+        // ── Reset Password (from email link) ──
+        async function doResetPassword() {
+            const pw      = document.getElementById('reset-pw').value;
+            const confirm = document.getElementById('reset-confirm').value;
+            const errEl   = document.getElementById('reset-error');
+            const btn     = document.getElementById('reset-btn');
+
+            errEl.style.display = 'none';
+
+            if (!pw || !confirm) {
+                errEl.textContent = '✕ Please fill in both fields.';
+                errEl.style.display = 'block';
+                return;
+            }
+            if (pw.length < 8) {
+                errEl.textContent = '✕ Password must be at least 8 characters.';
+                errEl.style.display = 'block';
+                return;
+            }
+            if (pw !== confirm) {
+                errEl.textContent = '✕ Passwords do not match.';
+                errEl.style.display = 'block';
+                return;
+            }
+
+            btn.textContent = 'Updating…';
+            btn.disabled = true;
+
+            const { error } = await sb.auth.updateUser({ password: pw });
+
+            if (error) {
+                errEl.textContent = '✕ ' + error.message;
+                errEl.style.display = 'block';
+                btn.textContent = 'Update Password';
+                btn.disabled = false;
+                return;
+            }
+
+            // Sign out so they log in fresh with the new password
+            await sb.auth.signOut();
+            showView('login');
+
+            // Show a success message on the login view
+            const successEl = document.getElementById('login-success');
+            successEl.textContent = '✓ Password updated successfully! Please sign in with your new password.';
+            successEl.style.display = 'block';
+
+            btn.textContent = 'Update Password';
+            btn.disabled = false;
+        }
+
+        document.addEventListener('DOMContentLoaded', initLogin);
+    </script>
+</body>
+</html>

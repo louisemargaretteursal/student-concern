@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ConcernTrack – Admin Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+    <script src="supabase.js"></script>
+</head>
+<body>
+    <div class="topbar">
+        <div class="tb-brand">
+            <div class="tb-logo">
+<img src="logo2.png" alt="Company Logo" width="30" height="25">
+
+            </div>
+            <span class="tb-name">ConcernTrack</span>
+        </div>
+        <span class="role-pill">ADMIN</span>
+        <div class="tb-right">
+            <span class="tb-username" id="tb-username">System Administrator</span>
+            <div class="tb-avatar" id="tb-avatar"></div>
+            <button class="btn-signout" onclick="doLogout()">Sign out</button>
+        </div>
+    </div>
+
+    <div class="sidebar" id="sidebar"></div>
+    <div class="main" id="main"></div>
+    <div id="toast"></div>
+
+    <div id="modal-overlay" class="modal-overlay" onclick="closeModal(event)">
+        <div class="modal">
+            <div class="modal-title" id="modal-title"></div>
+            <div class="modal-sub" id="modal-sub"></div>
+            <div id="modal-body"></div>
+            <div class="modal-footer" id="modal-footer"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentUser = null;
+        let allTickets = [];
+        let allUsers = [];
+        let currentPageId = 'ad-dash';
+        let activeFilter = 'All';
+        let searchQuery = '';
+        let userRoleFilter = 'All';
+        let userSearchQuery = '';
+
+        const NAVS = [
+            { id: 'ad-dash',    label: 'Dashboard',   icon: 'grid'  },
+            { id: 'ad-tickets', label: 'All Tickets',  icon: 'list'  },
+            { id: 'ad-users',   label: 'Users',        icon: 'users' },
+            { id: 'ad-ann',     label: 'Announcements',icon: 'bell'  },
+            { id: 'ad-reports', label: 'Reports',      icon: 'chart' },
+            { id: 'ad-profile', label: 'My Profile',   icon: 'user'  }
+        ];
+
+        const IC = {
+            grid: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`,
+            users: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>`,
+            list: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="3.5" cy="6" r="1"/><circle cx="3.5" cy="12" r="1"/><circle cx="3.5" cy="18" r="1"/></svg>`,
+            bell: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>`,
+            chart: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/><line x1="2" y1="20" x2="22" y2="20"/></svg>`,
+            user: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>`,
+            check: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><polyline points="20,6 9,17 4,12"/></svg>`,
+            arrow: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="15,18 9,12 15,6"/></svg>`,
+            send: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22,2 15,22 11,13 2,9 22,2"/></svg>`,
+            plus: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>`
+        };
+
+        // ── Utility Functions ──
+        function showToast(msg, type = 'success') {
+            const t = document.getElementById('toast');
+            t.textContent = (type === 'success' ? '✓ ' : type === 'error' ? '✕ ' : '') + msg;
+            t.className = 'show ' + type;
+            setTimeout(() => t.className = '', 2800);
+        }
+
+        function badge(status) {
+            const classes = {
+                'Pending': 'badge-pending',
+                'In Progress': 'badge-progress',
+                'Resolved': 'badge-resolved',
+                'Rejected': 'badge-rejected'
+            };
+            return `<span class="badge ${classes[status] || 'badge-pending'}">${status}</span>`;
+        }
+
+        function closeModal(e) {
+            if (e.target === document.getElementById('modal-overlay')) {
+                document.getElementById('modal-overlay').classList.remove('open');
+            }
+        }
+
+        function openModal(title, sub, body, footer) {
+            document.getElementById('modal-title').textContent = title;
+            document.getElementById('modal-sub').textContent = sub || '';
+            document.getElementById('modal-body').innerHTML = body || '';
+            document.getElementById('modal-footer').innerHTML = footer || `<button class="btn" onclick="closeModalNow()">Close</button>`;
+            document.getElementById('modal-overlay').classList.add('open');
+        }
+
+        function closeModalNow() {
+            document.getElementById('modal-overlay').classList.remove('open');
+        }
+
+        function togglePw(id) {
+            const i = document.getElementById(id);
+            i.type = i.type === 'password' ? 'text' : 'password';
+        }
+
+        // ── Initialization ──
+        async function initPage() {
+            const session = await getCurrentSession();
+            if (!session) {
+                window.location.href = 'login.html';
+                return;
+            }
+
+            currentUser = await getUserProfile(session.user.id);
+            if (!currentUser || currentUser.role !== 'admin') {
+                await signOutUser();
+                window.location.href = 'login.html';
+                return;
+            }
+
+            loadUserData();
+            await loadAllTickets();
+            buildSidebar();
+            if (currentUser.avatar_url) applyAvatar(currentUser.avatar_url);
+            showPage('ad-dash');
+        }
+
+        function loadUserData() {
+            const ini = makeIni(currentUser.full_name);
+            document.getElementById('tb-username').textContent = currentUser.full_name;
+            const av = document.getElementById('tb-avatar');
+            av.textContent = ini;
+            av.style.background = ROLE_STYLE.admin.bg;
+            av.style.color = ROLE_STYLE.admin.col;
+            if (currentUser.avatar_url) applyAvatar(currentUser.avatar_url);
+        }
+
+        // ── Avatar Upload ──
+        function applyAvatar(url) {
+            const applyToEl = (el) => {
+                if (!el) return;
+                el.style.backgroundImage = `url('${url}')`;
+                el.style.backgroundSize = 'cover';
+                el.style.backgroundPosition = 'center';
+                el.textContent = '';
+            };
+            applyToEl(document.getElementById('tb-avatar'));
+            applyToEl(document.getElementById('sb-avatar'));
+            applyToEl(document.getElementById('prof-avatar'));
+        }
+
+        async function uploadAvatar(input) {
+            const file = input.files[0];
+            if (!file) return;
+            if (file.size > 2 * 1024 * 1024) { showToast('Image must be under 2MB', 'error'); return; }
+            showToast('Uploading photo...');
+            const ext = file.name.split('.').pop().toLowerCase();
+            const filePath = `${currentUser.id}/avatar.${ext}`;
+            const { error: upErr } = await sb.storage.from('avatars').upload(filePath, file, { upsert: true, contentType: file.type });
+            if (upErr) { showToast('Upload failed: ' + upErr.message, 'error'); return; }
+            const { data: urlData } = sb.storage.from('avatars').getPublicUrl(filePath);
+            const avatarUrl = urlData.publicUrl + '?t=' + Date.now();
+            const { error: dbErr } = await sb.from('profiles').update({ avatar_url: avatarUrl }).eq('id', currentUser.id);
+            if (dbErr) { showToast('Failed to save: ' + dbErr.message, 'error'); return; }
+            currentUser.avatar_url = avatarUrl;
+            applyAvatar(avatarUrl);
+            showToast('Profile photo updated!', 'success');
+            input.value = '';
+        }
+
+        async function loadAllTickets() {
+            // Admin can query tickets directly — the "Staff sees dept tickets" RLS
+            // policy explicitly includes role = 'admin', granting full SELECT access
+            // without needing a SECURITY DEFINER RPC.
+            const { data, error } = await sb
+                .from('tickets')
+                .select('*')
+                .order('created_at', { ascending: false });
+            
+            if (error) {
+                console.error('Error fetching tickets:', error);
+                allTickets = [];
+            } else {
+                allTickets = data || [];
+            }
+        }
+
+        // ── Sidebar ──
+        function buildSidebar() {
+            const u = currentUser;
+            const ini = makeIni(u.full_name);
+            let h = `
+                <div class="sb-user">
+                    <div style="display:flex;align-items:center;gap:10px;">
+                        <div id="sb-avatar" style="width:38px;height:38px;border-radius:50%;background:${ROLE_STYLE.admin.bg};color:${ROLE_STYLE.admin.col};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;flex-shrink:0;">${ini}</div>
+                        <div>
+                            <div class="sb-user-name">${u.full_name}</div>
+                            <div class="sb-user-id">${u.student_number || 'Admin'}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="nav-sec">Navigation</div>
+            `;
+            NAVS.forEach(n => {
+                h += `<div class="nav-item" id="nav-${n.id}" onclick="showPage('${n.id}')">${IC[n.icon] || ''}${n.label}</div>`;
+            });
+            document.getElementById('sidebar').innerHTML = h;
+        }
+
+        // ── Page Navigation ──
+        async function showPage(id) {
+            currentPageId = id;
+            activeFilter = 'All';
+            searchQuery = '';
+
+            document.querySelectorAll('.nav-item').forEach(e => e.classList.remove('active'));
+            const el = document.getElementById('nav-' + id);
+            if (el) el.classList.add('active');
+
+            const map = {
+                'ad-dash': renderDashboard,
+                'ad-tickets': renderTickets,
+                'ad-ann': renderAnnouncements,
+                'ad-reports': renderReports,
+                'ad-users':   renderUsers,
+                'ad-profile': renderProfile
+            };
+
+            const renderFunc = map[id] || (() => '');
+            const html = await renderFunc();
+            document.getElementById('main').innerHTML = html;
+            // Re-apply avatar photo after profile page re-renders
+            if (id === 'ad-profile' && currentUser.avatar_url) applyAvatar(currentUser.avatar_url);
+        }
+
+        // ── Dashboard Page ──
+        async function renderDashboard() {
+            const pending = allTickets.filter(t => t.status === 'Pending').length;
+            const progress = allTickets.filter(t => t.status === 'In Progress').length;
+            const resolved = allTickets.filter(t => t.status === 'Resolved').length;
+
+            const byDept = {
+                'Accounting': allTickets.filter(t => t.dept === 'Accounting').length,
+                'Registrar': allTickets.filter(t => t.dept === 'Registrar').length,
+                'SASC': allTickets.filter(t => t.dept === 'SASC').length
+            };
+
+            let html = `
+                <div>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">System Dashboard</div>
+                            <div class="page-sub">ConcernTrack — overview of all activity</div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-top-bar"></div>
+                            <div class="stat-icon" style="background:var(--cg-pale);color:var(--cg);">${IC.list}</div>
+                            <div class="stat-label">Total Tickets</div>
+                            <div class="stat-val">${allTickets.length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-top-bar" style="background:#f59e0b;"></div>
+                            <div class="stat-icon" style="background:#fffbeb;color:#f59e0b;">⏳</div>
+                            <div class="stat-label">Pending</div>
+                            <div class="stat-val" style="color:#92600a;">${pending}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-top-bar" style="background:var(--blue);"></div>
+                            <div class="stat-icon" style="background:var(--blue-bg);color:var(--blue);">🔄</div>
+                            <div class="stat-label">In Progress</div>
+                            <div class="stat-val" style="color:var(--blue);">${progress}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-top-bar"></div>
+                            <div class="stat-icon" style="background:var(--cg-pale);color:var(--cg);">${IC.check}</div>
+                            <div class="stat-label">Resolved</div>
+                            <div class="stat-val" style="color:var(--cg-dark);">${resolved}</div>
+                        </div>
+                    </div>
+
+                    <div class="two-col-wide">
+                        <div class="card">
+                            <div class="card-hdr">
+                                <div class="card-title">Recent Tickets</div>
+                                <button class="btn btn-sm" onclick="showPage('ad-tickets')">View all</button>
+                            </div>
+                            ${renderTicketsTable(allTickets.slice(0, 5))}
+                        </div>
+                        <div>
+                            <div class="card">
+                                <div class="card-title">By Department</div>
+                                ${Object.entries(byDept).map(([dept, count]) => {
+                                    const colors = { 'Accounting': '#2563eb', 'Registrar': '#d97706', 'SASC': '#2563eb' };
+                                    return `<div style="display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--n100);">
+                                        <span style="font-size:12.5px;font-weight:600;color:var(--n700);flex:1;">${dept}</span>
+                                        <span style="font-size:16px;font-weight:800;color:${colors[dept]};">${count}</span>
+                                    </div>`;
+                                }).join('')}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            return html;
+        }
+
+        // ── All Tickets Page ──
+        async function renderTickets() {
+            let html = `
+                <div>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">All Tickets</div>
+                            <div class="page-sub">${allTickets.length} total tickets in the system</div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="filter-bar">
+                            ${['All','Pending','In Progress','Resolved','Rejected'].map(s => `<button class="filter-btn${activeFilter === s ? ' active' : ''}" onclick="setFilter('${s}')">${s}</button>`).join('')}
+                            <input class="search-input" placeholder="Search…" oninput="setSearch(this.value)"/>
+                        </div>
+                        <div id="tbl-container">${renderFilteredTickets()}</div>
+                    </div>
+                </div>
+            `;
+            return html;
+        }
+
+        function setFilter(status) {
+            activeFilter = status;
+            searchQuery = '';
+            const el = document.getElementById('tbl-container');
+            if (el) el.innerHTML = renderFilteredTickets();
+            document.querySelectorAll('.filter-btn').forEach(b => b.classList.toggle('active', b.textContent === status));
+        }
+
+        function setSearch(q) {
+            searchQuery = q;
+            const el = document.getElementById('tbl-container');
+            if (el) el.innerHTML = renderFilteredTickets();
+        }
+
+        function renderFilteredTickets() {
+            let filtered = allTickets;
+            if (activeFilter !== 'All') {
+                filtered = filtered.filter(t => t.status === activeFilter);
+            }
+            if (searchQuery) {
+                filtered = filtered.filter(t => 
+                    (t.subject + t.student_name + t.category + t.id + t.dept).toLowerCase().includes(searchQuery.toLowerCase())
+                );
+            }
+            return renderTicketsTable(filtered);
+        }
+
+        function renderTicketsTable(tickets) {
+            if (!tickets.length) {
+                return `<div class="empty-state">${IC.list}<p>No tickets found</p></div>`;
+            }
+
+            return `
+                <div class="tbl-wrap">
+                    <table class="tbl">
+                        <thead>
+                            <tr>
+                                <th>Ticket #</th>
+                                <th>Student</th>
+                                <th>Department</th>
+                                <th>Category</th>
+                                <th>Subject</th>
+                                <th>Status</th>
+                                <th>Date</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${tickets.map(t => `
+                                <tr>
+                                    <td><span class="tbl-ticket-id">${t.id}</span></td>
+                                    <td>${t.student_name}</td>
+                                    <td>${t.dept}</td>
+                                    <td>${t.category}</td>
+                                    <td><span class="tbl-subject-text">${t.subject}</span></td>
+                                    <td>${badge(t.status)}</td>
+                                    <td class="tbl-date-text">${t.created_at?.split('T')[0] || ''}</td>
+                                    <td><button class="btn btn-sm btn-primary" onclick="openTicketDetail('${t.id}')">Open</button></td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        async function openTicketDetail(ticketId) {
+            // Look up from the already-loaded in-memory array first
+            let ticket = allTickets.find(t => t.id === ticketId) || null;
+
+            if (ticket) {
+                const { data: replies } = await sb
+                    .from('ticket_replies')
+                    .select('*')
+                    .eq('ticket_id', ticketId)
+                    .order('created_at', { ascending: true });
+                ticket = { ...ticket, replies: replies || [] };
+            } else {
+                ticket = await getTicketWithReplies(ticketId);
+            }
+
+            if (!ticket) {
+                showToast('Ticket not found', 'error');
+                return;
+            }
+
+            // Fetch attachments
+            const attachments = await getTicketAttachments(ticketId);
+
+            const replies = ticket.replies || [];
+            let replyHtml = '';
+
+            replies.forEach(r => {
+                if (r.sender_role === 'staff' || r.sender_role === 'admin') {
+                    replyHtml += `
+                        <div class="msg-row staff">
+                            <div class="msg-av" style="background:var(--cg);color:#fff;">ST</div>
+                            <div>
+                                <div style="font-size:10.5px;color:var(--n300);margin-bottom:4px;font-weight:600;text-align:right;">${r.sender_name || 'Staff'} · ${formatMessageTime(r.created_at)}</div>
+                                <div class="bubble bubble-staff">${r.text}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    const ini = makeIni(ticket.student_name);
+                    replyHtml += `
+                        <div class="msg-row">
+                            <div class="msg-av" style="background:var(--cg-pale);color:var(--cg-dark);">${ini}</div>
+                            <div>
+                                <div style="font-size:10.5px;color:var(--n300);margin-bottom:4px;font-weight:600;">${ticket.student_name} · ${r.created_at?.split('T')[0] || ''}</div>
+                                <div class="bubble bubble-student">${r.text}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+
+            // Build photo HTML if attachments exist
+            let photoHtml = '';
+            if (attachments && attachments.length > 0) {
+                photoHtml = `
+                    <div style="margin-top:12px;padding-top:12px;border-top:1px solid var(--n100);">
+                        <div style="font-size:12px;font-weight:600;color:var(--n600);margin-bottom:8px;">Attachments:</div>
+                        <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                            ${attachments.map(att => `
+                                <a href="${att.photo_url}" target="_blank" style="text-decoration:none;">
+                                    <img src="${att.photo_url}" style="max-width:120px;max-height:120px;border-radius:6px;border:1px solid var(--n200);cursor:pointer;" alt="Attachment" />
+                                </a>
+                            `).join('')}
+                        </div>
+                    </div>
+                `;
+            }
+
+            let html = `
+                <div>
+                    <button class="back-btn" onclick="showPage('ad-tickets')">${IC.arrow} Back to list</button>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">${ticket.subject}</div>
+                            <div class="page-sub" style="display:flex;align-items:center;gap:8px;margin-top:4px;">
+                                <span style="font-weight:700;color:var(--cg-dark);">${ticket.id}</span>
+                                <span style="color:var(--n300);">·</span>
+                                <span>${ticket.dept}</span>
+                            </div>
+                        </div>
+                        <div>${badge(ticket.status)}</div>
+                    </div>
+                    <div class="two-col">
+                        <div>
+                            <div class="card">
+                                <div class="card-title">Conversation Thread</div>
+                                <div class="thread">
+                                    <div class="msg-row">
+                                        <div class="msg-av" style="background:var(--cg-pale);color:var(--cg-dark);">${makeIni(ticket.student_name)}</div>
+                                        <div>
+                                            <div style="font-size:10.5px;color:var(--n300);margin-bottom:4px;font-weight:600;">${ticket.student_name} · ${ticket.created_at?.split('T')[0] || ''}</div>
+                                            <div class="bubble bubble-student">${ticket.details}</div>
+                                            ${photoHtml}
+                                        </div>
+                                    </div>
+                                    ${replyHtml}
+                                </div>
+                            </div>
+                        </div>
+                        <div>
+                            <div class="card">
+                                <div class="card-title">Ticket Information</div>
+                                <table class="info-tbl">
+                                    <tr><td>Ticket #</td><td style="font-weight:700;color:var(--cg-dark);">${ticket.id}</td></tr>
+                                    <tr><td>Status</td><td>${badge(ticket.status)}</td></tr>
+                                    <tr><td>Department</td><td>${ticket.dept}</td></tr>
+                                    <tr><td>Category</td><td>${ticket.category}</td></tr>
+                                    <tr><td>Submitted by</td><td>${ticket.student_name}</td></tr>
+                                    <tr><td>Date Filed</td><td>${ticket.created_at?.split('T')[0] || ''}</td></tr>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('main').innerHTML = html;
+        }
+
+        async function sendReply(ticketId) {
+            const txt = document.getElementById('reply-txt')?.value?.trim();
+            if (!txt) {
+                showToast('Please type a message', 'error');
+                return;
+            }
+
+            const { error } = await sb
+                .from('ticket_replies')
+                .insert({
+                    ticket_id: ticketId,
+                    sender_id: currentUser.id,
+                    sender_role: 'admin',
+                    sender_name: currentUser.full_name,
+                    text: txt
+                });
+
+            if (error) {
+                showToast('Error sending reply: ' + error.message, 'error');
+            } else {
+                showToast('Reply sent!');
+                document.getElementById('reply-txt').value = '';
+                await loadAllTickets();
+                await openTicketDetail(ticketId);
+            }
+        }
+
+        async function updateTicketStatus(ticketId) {
+            const newStatus = document.getElementById('status-upd').value;
+            const note = document.getElementById('status-note').value.trim();
+
+            const { error } = await sb
+                .from('tickets')
+                .update({ status: newStatus })
+                .eq('id', ticketId);
+
+            if (error) {
+                showToast('Error updating status: ' + error.message, 'error');
+                return;
+            }
+
+            if (note) {
+                await sb.from('ticket_replies').insert({
+                    ticket_id: ticketId,
+                    sender_id: currentUser.id,
+                    sender_role: 'admin',
+                    sender_name: currentUser.full_name,
+                    text: note
+                });
+            }
+
+            showToast(`Status updated to "${newStatus}"`);
+            await loadAllTickets();
+            await openTicketDetail(ticketId);
+        }
+
+        // ── Announcements Page ──
+        async function renderAnnouncements() {
+            const { data, error } = await sb
+                .from('announcements')
+                .select('*')
+                .order('created_at', { ascending: false });
+
+            const announcements = error ? [] : (data || []);
+
+            let html = `
+                <div>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">Announcements</div>
+                            <div class="page-sub">Manage system-wide announcements</div>
+                        </div>
+                        <button class="btn btn-primary" onclick="openNewAnnModal()">${IC.plus} New Announcement</button>
+                    </div>
+
+                    <div id="ann-list" class="card">
+                        ${announcements.length === 0 
+                            ? `<div class="empty-state">${IC.bell}<p>No announcements</p></div>`
+                            : announcements.map(a => `
+                                <div style="display:flex;align-items:flex-start;gap:14px;padding:16px 0;border-bottom:1px solid var(--n100);">
+                                    <div style="flex:1;">
+                                        <div style="font-weight:700;font-size:13px;color:var(--n800);margin-bottom:2px;">${a.title || '(no title)'}</div>
+                                        <div style="font-size:12px;color:var(--n500);">${a.body || ''}</div>
+                                        <div style="font-size:11px;color:var(--n300);margin-top:4px;"><span style="background:var(--n100);padding:2px 6px;border-radius:3px;margin-right:6px;">${a.dept || 'System'}</span>${a.created_at?.split('T')[0] || ''} · ${a.audience || 'All Users'}</div>
+                                    </div>
+                                    <div style="display:flex;gap:6px;flex-shrink:0;">
+                                        <button class="btn btn-xs" onclick="deleteAnnouncement('${a.id}')" style="color:var(--red);border-color:#fca5a5;">Delete</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                    </div>
+                </div>
+            `;
+            return html;
+        }
+
+        function openNewAnnModal() {
+            openModal('New Announcement', 'Publish to all users',
+                `<div class="fg"><label class="fl">Title *</label><input class="fi" id="ann-title" placeholder="Announcement title"/></div>
+                 <div class="fg"><label class="fl">Message *</label><textarea class="fi" id="ann-body" rows="3" placeholder="Announcement body text…"></textarea></div>
+                 <div class="fg"><label class="fl">Department</label><select class="fi" id="ann-dept"><option value="System">System-Wide</option><option value="Accounting">Accounting</option><option value="Registrar">Registrar</option><option value="SASC">SASC</option></select></div>`,
+                `<button class="btn" onclick="closeModalNow()">Cancel</button><button class="btn btn-primary" onclick="publishAnnouncement()">Publish</button>`);
+        }
+
+        async function publishAnnouncement() {
+            const title = document.getElementById('ann-title')?.value?.trim();
+            const body = document.getElementById('ann-body')?.value?.trim();
+            const dept = document.getElementById('ann-dept')?.value || 'System';
+
+            if (!title || !body) {
+                showToast('Please fill in title and message', 'error');
+                return;
+            }
+
+            const { error } = await sb
+                .from('announcements')
+                .insert({
+                    title,
+                    body,
+                    dept,
+                    audience: 'All Users',
+                    created_by: currentUser.id,
+                    created_at: new Date().toISOString()
+                });
+
+            if (error) {
+                showToast('Error creating announcement: ' + error.message, 'error');
+            } else {
+                showToast('Announcement published!');
+                closeModalNow();
+                await showPage('ad-ann');
+            }
+        }
+
+        async function deleteAnnouncement(annId) {
+            openModal(
+                'Delete Announcement',
+                'This action cannot be undone.',
+                '<p style="font-size:13px;color:var(--n600);line-height:1.6;">Are you sure you want to permanently delete this announcement?</p>',
+                `<button class="btn" onclick="closeModalNow()">Cancel</button>
+                 <button class="btn btn-danger" onclick="confirmDeleteAnnouncement('${annId}')">Yes, Delete</button>`
+            );
+        }
+
+        async function confirmDeleteAnnouncement(annId) {
+            closeModalNow();
+            const { error } = await sb
+                .from('announcements')
+                .delete()
+                .eq('id', annId);
+
+            if (error) {
+                showToast('Error deleting announcement', 'error');
+            } else {
+                showToast('Announcement deleted');
+                await showPage('ad-ann');
+            }
+        }
+
+        // ── Reports Page ──
+        async function renderReports() {
+            const byDept = {
+                'Accounting': allTickets.filter(t => t.dept === 'Accounting').length,
+                'Registrar': allTickets.filter(t => t.dept === 'Registrar').length,
+                'SASC': allTickets.filter(t => t.dept === 'SASC').length
+            };
+            const total = allTickets.length || 1;
+
+            let html = `
+                <div>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">System Reports</div>
+                            <div class="page-sub">Global performance metrics</div>
+                        </div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-top-bar"></div>
+                            <div class="stat-icon" style="background:var(--cg-pale);color:var(--cg);">${IC.list}</div>
+                            <div class="stat-label">Total Tickets</div>
+                            <div class="stat-val">${allTickets.length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-top-bar" style="background:#f59e0b;"></div>
+                            <div class="stat-icon" style="background:#fffbeb;color:#f59e0b;">⏳</div>
+                            <div class="stat-label">Pending</div>
+                            <div class="stat-val" style="color:#92600a;">${allTickets.filter(t => t.status === 'Pending').length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-top-bar"></div>
+                            <div class="stat-icon" style="background:var(--cg-pale);color:var(--cg);">${IC.check}</div>
+                            <div class="stat-label">Resolved</div>
+                            <div class="stat-val" style="color:var(--cg-dark);">${allTickets.filter(t => t.status === 'Resolved').length}</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-top-bar" style="background:#7c3aed;"></div>
+                            <div class="stat-icon" style="background:rgba(139,92,246,0.12);color:#7c3aed;">${IC.users}</div>
+                            <div class="stat-label">System Users</div>
+                            <div class="stat-val">${allTickets.map(t => t.submitted_by).filter((v, i, a) => a.indexOf(v) === i).length}</div>
+                        </div>
+                    </div>
+
+                    <div class="two-col-wide">
+                        <div class="card">
+                            <div class="card-title">Tickets by Department</div>
+                            ${Object.entries(byDept).map(([d, v]) => `
+                                <div class="rep-row">
+                                    <div class="rep-label">${d}</div>
+                                    <div style="flex:1;">
+                                        <div class="prog-bar">
+                                            <div class="prog-fill" style="width:${Math.round(v/total*100)}%;"></div>
+                                        </div>
+                                    </div>
+                                    <div class="rep-count">${v}</div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <div class="card">
+                            <div class="card-title">Status Breakdown</div>
+                            ${[['Pending','badge-pending'],['In Progress','badge-progress'],['Resolved','badge-resolved'],['Rejected','badge-rejected']].map(([s, c]) => `
+                                <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--n100);">
+                                    <span class="badge ${c}">${s}</span>
+                                    <span style="font-size:22px;font-weight:800;color:var(--n700);">${allTickets.filter(t => t.status === s).length}</span>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+            return html;
+        }
+
+        // ── Profile Page ──
+        async function renderProfile() {
+            const u = currentUser;
+            const ini = makeIni(u.full_name);
+
+            return `
+                <div>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">My Profile</div>
+                            <div class="page-sub">System Administrator</div>
+                        </div>
+                    </div>
+
+                    <div class="two-col">
+                        <div>
+                            <div class="card" style="text-align:center;padding:32px 24px;">
+                                    <div class="avatar-wrap" onclick="document.getElementById('avatar-file-input').click()" title="Click to change photo" style="margin:0 auto 20px;width:110px;height:110px;">
+                                        <div id="prof-avatar" style="width:110px;height:110px;border-radius:50%;border:3px solid var(--cg);background:${ROLE_STYLE.admin.bg};display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:800;color:${ROLE_STYLE.admin.col};">${currentUser.avatar_url ? '' : ini}</div>
+                                        <div class="avatar-edit-overlay">
+                                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+                                            <span>CHANGE</span>
+                                        </div>
+                                        <input type="file" id="avatar-file-input" accept="image/*" style="display:none" onchange="uploadAvatar(this)">
+                                    </div>
+                                <div style="font-size:20px;font-weight:800;">${u.full_name}</div>
+                                <div style="font-size:12px;color:var(--n400);margin-top:6px;">${u.student_number || 'ADM-001'}</div>
+                            </div>
+
+                            <div class="card">
+                                <div class="card-title">Account Details</div>
+                                <table class="info-tbl">
+                                    <tr><td>Admin ID</td><td style="font-weight:700;color:var(--cg-dark);">${u.student_number || 'ADM-001'}</td></tr>
+                                    <tr><td>Role</td><td>System Administrator</td></tr>
+                                    <tr><td>Email</td><td>${u.email || 'N/A'}</td></tr>
+                                    <tr><td>Status</td><td><span class="badge badge-resolved">Active</span></td></tr>
+                                </table>
+                                <button class="btn btn-sm" onclick="openPasswordModal()" style="margin-top:16px;">Edit Password</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // ── User Management ──
+        async function renderUsers() {
+            const { data, error } = await sb.rpc('get_all_profiles');
+            allUsers = error ? [] : (data || []);
+            return buildUsersHTML();
+        }
+
+        function buildUsersHTML() {
+            const roleColors = {
+                student:    { bg: 'rgba(16,185,129,0.12)',  col: '#065f46' },
+                accounting: { bg: 'rgba(37,99,235,0.12)',   col: '#1e40af' },
+                registrar:  { bg: 'rgba(217,119,6,0.12)',   col: '#92400e' },
+                sasc:       { bg: 'rgba(109,40,217,0.12)',  col: '#4c1d95' },
+                admin:      { bg: 'rgba(239,68,68,0.12)',   col: '#991b1b' }
+            };
+
+            let filtered = allUsers;
+            if (userRoleFilter !== 'All') filtered = filtered.filter(u => u.role === userRoleFilter.toLowerCase());
+            if (userSearchQuery) {
+                const q = userSearchQuery.toLowerCase();
+                filtered = filtered.filter(u =>
+                    u.full_name?.toLowerCase().includes(q) ||
+                    u.student_number?.toLowerCase().includes(q) ||
+                    u.email?.toLowerCase().includes(q)
+                );
+            }
+
+            const roles = ['All','Student','Accounting','Registrar','SASC','Admin'];
+            const roleTabs = roles.map(r => `
+                <button onclick="setUserFilter('${r}')" style="font-size:12px;font-weight:${userRoleFilter===r?'700':'500'};padding:6px 14px;border-radius:20px;border:none;cursor:pointer;background:${userRoleFilter===r?'var(--cg)':'transparent'};color:${userRoleFilter===r?'#fff':'var(--n500)'};transition:all 0.15s;">${r}</button>`
+            ).join('');
+
+            const rows = filtered.map(u => {
+                const ini = makeIni(u.full_name);
+                const rc = roleColors[u.role] || roleColors.student;
+                const isAdmin = u.role === 'admin';
+                const isMe = u.id === currentUser.id;
+                const inactive = u.is_active === false;
+                const avStyle = u.avatar_url
+                    ? `background-image:url('${u.avatar_url}');background-size:cover;background-position:center;`
+                    : `background:${rc.bg};color:${rc.col};`;
+                return `
+                    <tr style="border-bottom:1px solid var(--n100);${inactive?'opacity:0.55;':''}">
+                        <td style="padding:12px 0;">
+                            <div style="display:flex;align-items:center;gap:10px;">
+                                <div style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0;${avStyle}">${u.avatar_url?'':ini}</div>
+                                <div>
+                                    <div style="font-weight:700;font-size:13px;color:var(--n800);">${u.full_name||'—'}</div>
+                                    <div style="font-size:11px;color:var(--n400);">${u.email||'—'}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td style="padding:12px 8px;"><span style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;background:${rc.bg};color:${rc.col};text-transform:capitalize;">${u.role||'—'}</span></td>
+                        <td style="padding:12px 8px;font-size:12px;color:var(--n600);font-weight:600;">${u.student_number||'—'}</td>
+                        <td style="padding:12px 8px;"><span style="font-size:11px;font-weight:700;padding:2px 9px;border-radius:12px;background:${inactive?'#fef2f2':'rgba(16,185,129,0.1)'};color:${inactive?'#991b1b':'#065f46'};">${inactive?'Inactive':'Active'}</span></td>
+                        <td style="padding:12px 8px;font-size:11px;color:var(--n400);">${u.created_at?.split('T')[0]||'—'}</td>
+                        <td style="padding:12px 8px;">
+                            ${(isAdmin||isMe) ? '<span style="font-size:11px;color:var(--n300);">Protected</span>' : `
+                            <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                                <button class="btn btn-sm" onclick="openEditUserModal('${u.id}')" style="font-size:11px;padding:4px 10px;">Edit Role</button>
+                                ${inactive
+                                    ? `<button class="btn btn-sm" onclick="toggleUserActive('${u.id}',true)" style="font-size:11px;padding:4px 10px;background:rgba(16,185,129,0.1);color:var(--cg-dark);border-color:rgba(16,185,129,0.3);">Reactivate</button>`
+                                    : `<button class="btn btn-sm" onclick="toggleUserActive('${u.id}',false)" style="font-size:11px;padding:4px 10px;background:#fef2f2;color:#991b1b;border-color:#fecaca;">Deactivate</button>`
+                                }
+                                <button class="btn btn-sm" onclick="sendPasswordReset('${u.email}')" style="font-size:11px;padding:4px 10px;" title="Send password reset email">Reset Password</button>
+                            </div>`}
+                        </td>
+                    </tr>`;
+            }).join('');
+
+            return `
+                <div>
+                    <div class="page-hdr">
+                        <div>
+                            <div class="page-title">User Management</div>
+                            <div class="page-sub">Manage all system accounts &mdash; ${allUsers.length} total users</div>
+                        </div>
+                    </div>
+                    <div class="card">
+                        <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px;flex-wrap:wrap;">
+                            <div style="display:flex;gap:3px;background:var(--n100);padding:4px;border-radius:24px;">${roleTabs}</div>
+                            <input class="fi" type="text" placeholder="Search name, ID or email..." value="${userSearchQuery}" oninput="setUserSearch(this.value)" style="width:250px;font-size:13px;padding:8px 12px;" />
+                        </div>
+                        <div style="overflow-x:auto;">
+                            <table style="width:100%;border-collapse:collapse;">
+                                <thead>
+                                    <tr style="border-bottom:2px solid var(--n100);">
+                                        <th style="text-align:left;font-size:11px;font-weight:700;color:var(--n400);padding:10px 0;text-transform:uppercase;letter-spacing:0.05em;">User</th>
+                                        <th style="text-align:left;font-size:11px;font-weight:700;color:var(--n400);padding:10px 8px;text-transform:uppercase;letter-spacing:0.05em;">Role</th>
+                                        <th style="text-align:left;font-size:11px;font-weight:700;color:var(--n400);padding:10px 8px;text-transform:uppercase;letter-spacing:0.05em;">ID / Emp. No.</th>
+                                        <th style="text-align:left;font-size:11px;font-weight:700;color:var(--n400);padding:10px 8px;text-transform:uppercase;letter-spacing:0.05em;">Status</th>
+                                        <th style="text-align:left;font-size:11px;font-weight:700;color:var(--n400);padding:10px 8px;text-transform:uppercase;letter-spacing:0.05em;">Registered</th>
+                                        <th style="text-align:left;font-size:11px;font-weight:700;color:var(--n400);padding:10px 8px;text-transform:uppercase;letter-spacing:0.05em;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>${rows || '<tr><td colspan="6" style="text-align:center;padding:32px;color:var(--n400);">No users found</td></tr>'}</tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>`;
+        }
+
+        function setUserFilter(role) {
+            userRoleFilter = role;
+            document.getElementById('main').innerHTML = buildUsersHTML();
+        }
+
+        function setUserSearch(val) {
+            userSearchQuery = val;
+            document.getElementById('main').innerHTML = buildUsersHTML();
+        }
+
+        function openEditUserModal(userId) {
+            const u = allUsers.find(u => u.id === userId);
+            if (!u) return;
+            const roleColors = { student:'#065f46', accounting:'#1e40af', registrar:'#92400e', sasc:'#4c1d95' };
+            const roleBgs   = { student:'rgba(16,185,129,0.12)', accounting:'rgba(37,99,235,0.12)', registrar:'rgba(217,119,6,0.12)', sasc:'rgba(109,40,217,0.12)' };
+            const body = `
+                <div style="display:flex;flex-direction:column;gap:16px;">
+                    <div style="display:flex;align-items:center;gap:12px;padding:12px;background:var(--n50);border-radius:10px;">
+                        <div style="width:44px;height:44px;border-radius:50%;background:${ROLE_STYLE[u.role]?.bg||'#e5e7eb'};color:${ROLE_STYLE[u.role]?.col||'#374151'};display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;">${makeIni(u.full_name)}</div>
+                        <div>
+                            <div style="font-weight:700;font-size:14px;color:var(--n800);">${u.full_name}</div>
+                            <div style="font-size:12px;color:var(--n400);">${u.email}</div>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:var(--n700);display:block;margin-bottom:6px;">Assign Role</label>
+                        <select id="edit-role-select" class="fi" style="font-size:13px;">
+                            ${['student','accounting','registrar','sasc'].map(r => `<option value="${r}" ${u.role===r?'selected':''}>${r.charAt(0).toUpperCase()+r.slice(1)}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div style="font-size:11px;color:var(--n500);background:var(--n50);padding:10px 12px;border-radius:8px;line-height:1.6;">
+                        ⚠️ Changing a user&apos;s role affects their dashboard access immediately on next login.
+                    </div>
+                </div>`;
+            openModal('Edit User Role', `Change role for ${u.full_name}`, body,
+                `<button class="btn" onclick="closeModalNow()">Cancel</button>
+                 <button class="btn btn-primary" onclick="changeUserRole('${userId}')">Save Role</button>`);
+        }
+
+        async function changeUserRole(userId) {
+            const newRole = document.getElementById('edit-role-select').value;
+            const { error } = await sb.rpc('admin_update_user_role', { p_user_id: userId, p_new_role: newRole });
+            if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+            closeModalNow();
+            showToast('Role updated successfully!');
+            document.getElementById('main').innerHTML = await renderUsers();
+        }
+
+        async function toggleUserActive(userId, makeActive) {
+            const u = allUsers.find(u => u.id === userId);
+            const action = makeActive ? 'reactivate' : 'deactivate';
+            const actionLabel = makeActive ? 'Reactivate' : 'Deactivate';
+            const btnClass = makeActive ? 'btn-primary' : 'btn-danger';
+            openModal(
+                `${actionLabel} User`,
+                `You are about to ${action} ${u?.full_name || 'this user'}.`,
+                `<p style="font-size:13px;color:var(--n600);line-height:1.6;">
+                    ${makeActive
+                        ? 'This user will regain access to their account on next login.'
+                        : 'This user will be locked out immediately. Their data will be preserved.'}
+                 </p>`,
+                `<button class="btn" onclick="closeModalNow()">Cancel</button>
+                 <button class="btn ${btnClass}" onclick="confirmToggleUserActive('${userId}',${makeActive})">${actionLabel}</button>`
+            );
+        }
+
+        async function confirmToggleUserActive(userId, makeActive) {
+            closeModalNow();
+            const { error } = await sb.rpc('admin_set_user_active', { p_user_id: userId, p_is_active: makeActive });
+            if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+            showToast(`User ${makeActive ? 'reactivated' : 'deactivated'} successfully!`);
+            document.getElementById('main').innerHTML = await renderUsers();
+        }
+
+        async function sendPasswordReset(email) {
+            openModal(
+                'Send Password Reset',
+                `Reset link will be sent to: ${email}`,
+                '<p style="font-size:13px;color:var(--n600);line-height:1.6;">A password reset email will be sent to this user. They will need to click the link in the email to set a new password.</p>',
+                `<button class="btn" onclick="closeModalNow()">Cancel</button>
+                 <button class="btn btn-primary" onclick="confirmSendPasswordReset('${email}')">Send Reset Email</button>`
+            );
+        }
+
+        async function confirmSendPasswordReset(email) {
+            closeModalNow();
+            const { error } = await sb.auth.resetPasswordForEmail(email, {
+                redirectTo: window.location.origin + '/login.html'
+            });
+            if (error) { showToast('Failed: ' + error.message, 'error'); return; }
+            showToast(`Reset email sent to ${email}!`);
+        }
+
+        // ── Password Management ──
+        function openPasswordModal() {
+            const body = `
+                <div style="display:flex;flex-direction:column;gap:12px;">
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:var(--n700);display:block;margin-bottom:6px;">Current Password</label>
+                        <div style="display:flex;gap:8px;">
+                            <input id="pw-current" type="password" class="input" placeholder="Enter current password" style="flex:1;" />
+                            <button class="btn btn-sm" onclick="togglePw('pw-current')" style="padding:8px 12px;">👁</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:var(--n700);display:block;margin-bottom:6px;">New Password</label>
+                        <div style="display:flex;gap:8px;">
+                            <input id="pw-new" type="password" class="input" placeholder="Enter new password (min 8 chars)" style="flex:1;" />
+                            <button class="btn btn-sm" onclick="togglePw('pw-new')" style="padding:8px 12px;">👁</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label style="font-size:12px;font-weight:600;color:var(--n700);display:block;margin-bottom:6px;">Confirm Password</label>
+                        <div style="display:flex;gap:8px;">
+                            <input id="pw-confirm" type="password" class="input" placeholder="Confirm new password" style="flex:1;" />
+                            <button class="btn btn-sm" onclick="togglePw('pw-confirm')" style="padding:8px 12px;">👁</button>
+                        </div>
+                    </div>
+                    <div id="pw-error" style="font-size:12px;color:#dc2626;display:none;"></div>
+                </div>
+            `;
+            const footer = `<button class="btn" onclick="closeModalNow()">Cancel</button><button class="btn btn-primary" onclick="updatePassword()">Update Password</button>`;
+            openModal('Edit Password', 'Change your account password', body, footer);
+        }
+
+        async function updatePassword() {
+            const current = document.getElementById('pw-current').value;
+            const newPw = document.getElementById('pw-new').value;
+            const confirm = document.getElementById('pw-confirm').value;
+            const errorDiv = document.getElementById('pw-error');
+
+            // Validation
+            if (!current || !newPw || !confirm) {
+                errorDiv.textContent = 'All fields are required';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (newPw.length < 8) {
+                errorDiv.textContent = 'New password must be at least 8 characters';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            if (newPw !== confirm) {
+                errorDiv.textContent = 'New passwords do not match';
+                errorDiv.style.display = 'block';
+                return;
+            }
+
+            try {
+                // Update password in Supabase Auth
+                const { error } = await sb.auth.updateUser({ password: newPw });
+                
+                if (error) {
+                    errorDiv.textContent = error.message || 'Failed to update password';
+                    errorDiv.style.display = 'block';
+                    return;
+                }
+
+                // Success
+                closeModalNow();
+                showToast('Password updated successfully', 'success');
+                
+                // Clear inputs
+                document.getElementById('pw-current').value = '';
+                document.getElementById('pw-new').value = '';
+                document.getElementById('pw-confirm').value = '';
+            } catch (err) {
+                errorDiv.textContent = 'An error occurred: ' + err.message;
+                errorDiv.style.display = 'block';
+            }
+        }
+
+        // ── Logout ──
+        async function doLogout() {
+            await signOutUser();
+            window.location.href = 'login.html';
+        }
+
+        // ── Initialize on load ──
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>

@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description"
+        content="ConcernTrack is the official Student Concern Management System of the University of the Visayas — submit, track, and resolve student concerns online with real-time notifications and departmental routing." />
+    <title>ConcernTrack – Student Concern Management System | University of the Visayas</title>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap"
+        rel="stylesheet" />
+    <style>
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --cg: #1AA260;
+            --cg-dark: #127a48;
+            --cg-light: #22c773;
+            --cg-pale: #e8f8f0;
+            --bg-dark: #071a0f;
+            --bg-mid: #0d2e1a;
+            --gold: #f0b429;
+            --white: #ffffff;
+            --off-white: #f2faf6;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'DM Sans', sans-serif;
+            background: var(--bg-dark);
+            color: var(--white);
+            overflow-x: hidden;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* ── NOISE TEXTURE ── */
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 1;
+            opacity: 0.45;
+        }
+
+        /* ── NAV ── */
+        nav {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 100;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 48px;
+            background: rgba(7, 26, 15, 0.7);
+            backdrop-filter: blur(18px);
+            border-bottom: 1px solid rgba(26, 162, 96, 0.12);
+            transition: padding 0.3s;
+        }
+
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+        }
+
+        .nav-logo {
+            width: 44px;
+            height: 44px;
+            background: rgba(255, 255, 255, 0.18);
+            border: 1.5px solid rgba(255, 255, 255, 0.3);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .nav-logo svg {
+            width: 18px;
+            height: 18px;
+            color: var(--cg-light);
+        }
+
+        .nav-name {
+            font-family: 'Sora', sans-serif;
+            font-size: 17px;
+            font-weight: 800;
+            color: var(--white);
+            letter-spacing: -0.3px;
+        }
+
+        .nav-links {
+            display: flex;
+            align-items: center;
+            gap: 32px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            font-size: 13.5px;
+            font-weight: 500;
+            color: rgba(180, 220, 200, 0.75);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--white);
+        }
+
+        .nav-cta {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-nav {
+            padding: 8px 20px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            text-decoration: none;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-nav-ghost {
+            background: transparent;
+            border: 1.5px solid rgba(26, 162, 96, 0.35);
+            color: rgba(200, 235, 215, 0.85);
+        }
+
+        .btn-nav-ghost:hover {
+            border-color: var(--cg);
+            color: var(--white);
+            background: rgba(26, 162, 96, 0.1);
+        }
+
+        .btn-nav-solid {
+            background: var(--cg);
+            border: 1.5px solid var(--cg);
+            color: var(--white);
+            box-shadow: 0 4px 14px rgba(26, 162, 96, 0.35);
+        }
+
+        .btn-nav-solid:hover {
+            background: var(--cg-dark);
+            box-shadow: 0 4px 20px rgba(26, 162, 96, 0.5);
+        }
+
+        /* ── HERO ── */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 120px 24px 80px;
+            overflow: hidden;
+        }
+
+        /* Radial glow */
+        .hero-glow {
+            position: absolute;
+            top: -10%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 800px;
+            height: 600px;
+            background: radial-gradient(ellipse, rgba(26, 162, 96, 0.22) 0%, rgba(26, 162, 96, 0.06) 50%, transparent 72%);
+            pointer-events: none;
+        }
+
+        /* Grid lines background */
+        .hero-grid {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(26, 162, 96, 0.06) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(26, 162, 96, 0.06) 1px, transparent 1px);
+            background-size: 60px 60px;
+            mask-image: radial-gradient(ellipse at center top, rgba(0, 0, 0, 0.6) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .hero-inner {
+            position: relative;
+            z-index: 2;
+            max-width: 760px;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(26, 162, 96, 0.12);
+            border: 1px solid rgba(26, 162, 96, 0.3);
+            border-radius: 999px;
+            padding: 6px 16px;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--cg-light);
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            margin-bottom: 28px;
+            animation: fadeSlideDown 0.7s ease both;
+        }
+
+        .hero-badge-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--cg-light);
+            animation: pulse 2s ease infinite;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+                transform: scale(1);
+            }
+
+            50% {
+                opacity: 0.5;
+                transform: scale(0.8);
+            }
+        }
+
+        .hero-title {
+            font-family: 'Sora', sans-serif;
+            font-size: clamp(38px, 6vw, 68px);
+            font-weight: 800;
+            line-height: 1.1;
+            letter-spacing: -1.5px;
+            color: var(--white);
+            margin-bottom: 22px;
+            animation: fadeSlideDown 0.7s 0.1s ease both;
+        }
+
+        .hero-title .highlight {
+            color: transparent;
+            background: linear-gradient(135deg, var(--cg-light) 0%, var(--cg) 60%);
+            -webkit-background-clip: text;
+            background-clip: text;
+        }
+
+        .hero-sub {
+            font-size: clamp(15px, 2vw, 18px);
+            color: rgba(180, 220, 200, 0.72);
+            line-height: 1.7;
+            max-width: 560px;
+            margin: 0 auto 38px;
+            font-weight: 400;
+            animation: fadeSlideDown 0.7s 0.2s ease both;
+        }
+
+        .hero-actions {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            animation: fadeSlideDown 0.7s 0.3s ease both;
+        }
+
+        .btn-hero-primary {
+            padding: 14px 32px;
+            background: var(--cg);
+            color: var(--white);
+            border: none;
+            border-radius: 10px;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            box-shadow: 0 6px 24px rgba(26, 162, 96, 0.4);
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-hero-primary:hover {
+            background: var(--cg-dark);
+            box-shadow: 0 8px 32px rgba(26, 162, 96, 0.55);
+            transform: translateY(-1px);
+        }
+
+        .btn-hero-ghost {
+            padding: 14px 28px;
+            background: transparent;
+            color: rgba(200, 235, 215, 0.85);
+            border: 1.5px solid rgba(26, 162, 96, 0.3);
+            border-radius: 10px;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'DM Sans', sans-serif;
+            transition: all 0.2s;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-hero-ghost:hover {
+            border-color: var(--cg);
+            color: var(--white);
+            background: rgba(26, 162, 96, 0.08);
+        }
+
+        /* ── HERO MOCKUP ── */
+        .hero-mockup-wrap {
+            position: relative;
+            z-index: 2;
+            max-width: 900px;
+            margin: 56px auto 0;
+            animation: fadeSlideDown 0.9s 0.45s ease both;
+        }
+
+        .hero-mockup {
+            background: rgba(13, 46, 26, 0.6);
+            border: 1px solid rgba(26, 162, 96, 0.2);
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 32px 80px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(26, 162, 96, 0.1);
+        }
+
+        .mockup-bar {
+            background: rgba(7, 26, 15, 0.9);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            border-bottom: 1px solid rgba(26, 162, 96, 0.12);
+        }
+
+        .mockup-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+        }
+
+        .mockup-dot:nth-child(1) {
+            background: #ff5f57;
+        }
+
+        .mockup-dot:nth-child(2) {
+            background: #febc2e;
+        }
+
+        .mockup-dot:nth-child(3) {
+            background: #28c840;
+        }
+
+        .mockup-url {
+            margin-left: 12px;
+            background: rgba(26, 162, 96, 0.08);
+            border: 1px solid rgba(26, 162, 96, 0.15);
+            border-radius: 6px;
+            padding: 4px 14px;
+            font-size: 11px;
+            color: rgba(180, 220, 200, 0.6);
+            font-family: monospace;
+        }
+
+        .mockup-body {
+            padding: 0;
+            display: grid;
+            grid-template-columns: 180px 1fr;
+            min-height: 280px;
+        }
+
+        .mockup-sidebar {
+            background: rgba(7, 26, 15, 0.8);
+            border-right: 1px solid rgba(26, 162, 96, 0.1);
+            padding: 16px 0;
+        }
+
+        .mockup-sb-header {
+            padding: 0 14px 14px;
+            border-bottom: 1px solid rgba(26, 162, 96, 0.1);
+            margin-bottom: 10px;
+        }
+
+        .mockup-sb-name {
+            font-size: 11px;
+            font-weight: 700;
+            color: rgba(200, 235, 215, 0.9);
+        }
+
+        .mockup-sb-id {
+            font-size: 9px;
+            color: rgba(120, 170, 145, 0.6);
+            margin-top: 2px;
+        }
+
+        .mockup-nav-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            font-size: 11px;
+            color: rgba(160, 200, 180, 0.6);
+        }
+
+        .mockup-nav-item.active {
+            background: rgba(26, 162, 96, 0.14);
+            color: rgba(220, 245, 230, 0.95);
+            border-left: 2px solid var(--cg);
+        }
+
+        .mockup-nav-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0.6;
+            flex-shrink: 0;
+        }
+
+        .mockup-content {
+            padding: 18px;
+        }
+
+        .mockup-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .mockup-stat {
+            background: rgba(26, 162, 96, 0.07);
+            border: 1px solid rgba(26, 162, 96, 0.15);
+            border-radius: 10px;
+            padding: 12px;
+        }
+
+        .mockup-stat-label {
+            font-size: 8px;
+            color: rgba(160, 200, 180, 0.55);
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            font-weight: 700;
+        }
+
+        .mockup-stat-val {
+            font-size: 22px;
+            font-weight: 800;
+            color: rgba(220, 245, 230, 0.95);
+            font-family: 'Sora', sans-serif;
+            margin-top: 3px;
+        }
+
+        .mockup-table {
+            background: rgba(26, 162, 96, 0.05);
+            border: 1px solid rgba(26, 162, 96, 0.12);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        .mockup-thead {
+            background: rgba(7, 26, 15, 0.6);
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr 1fr;
+            padding: 8px 12px;
+            font-size: 8px;
+            color: rgba(120, 170, 145, 0.6);
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            font-weight: 700;
+            border-bottom: 1px solid rgba(26, 162, 96, 0.1);
+        }
+
+        .mockup-trow {
+            display: grid;
+            grid-template-columns: 1fr 2fr 1fr 1fr;
+            padding: 9px 12px;
+            border-bottom: 1px solid rgba(26, 162, 96, 0.07);
+            align-items: center;
+        }
+
+        .mockup-trow:last-child {
+            border-bottom: none;
+        }
+
+        .mockup-tcell {
+            font-size: 9.5px;
+            color: rgba(180, 220, 200, 0.7);
+        }
+
+        .mockup-pill {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 20px;
+            font-size: 8px;
+            font-weight: 700;
+        }
+
+        .mockup-pill-pending {
+            background: rgba(245, 158, 11, 0.15);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .mockup-pill-progress {
+            background: rgba(37, 99, 235, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(37, 99, 235, 0.25);
+        }
+
+        .mockup-pill-resolved {
+            background: rgba(26, 162, 96, 0.15);
+            color: var(--cg-light);
+            border: 1px solid rgba(26, 162, 96, 0.25);
+        }
+
+        @keyframes fadeSlideDown {
+            from {
+                opacity: 0;
+                transform: translateY(22px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ── STATS STRIP ── */
+        .stats-strip {
+            background: rgba(13, 46, 26, 0.5);
+            border-top: 1px solid rgba(26, 162, 96, 0.12);
+            border-bottom: 1px solid rgba(26, 162, 96, 0.12);
+            padding: 32px 48px;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 24px;
+            text-align: center;
+            position: relative;
+            z-index: 2;
+        }
+
+        .strip-stat-num {
+            font-family: 'Sora', sans-serif;
+            font-size: 36px;
+            font-weight: 800;
+            color: var(--white);
+            letter-spacing: -1px;
+        }
+
+        .strip-stat-num span {
+            color: var(--cg-light);
+        }
+
+        .strip-stat-label {
+            font-size: 12px;
+            color: rgba(160, 200, 180, 0.6);
+            margin-top: 4px;
+            font-weight: 500;
+        }
+
+        /* ── SECTION GENERIC ── */
+        section {
+            position: relative;
+            z-index: 2;
+        }
+
+        .section-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 90px 48px;
+        }
+
+        .section-eyebrow {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--cg-light);
+            margin-bottom: 14px;
+        }
+
+        .section-title {
+            font-family: 'Sora', sans-serif;
+            font-size: clamp(26px, 4vw, 42px);
+            font-weight: 800;
+            line-height: 1.15;
+            letter-spacing: -0.8px;
+            color: var(--white);
+            margin-bottom: 14px;
+        }
+
+        .section-sub {
+            font-size: 16px;
+            color: rgba(180, 220, 200, 0.65);
+            line-height: 1.7;
+            max-width: 540px;
+        }
+
+        /* ── FEATURES ── */
+        .features {
+            background: linear-gradient(180deg, rgba(7, 26, 15, 0) 0%, rgba(13, 46, 26, 0.4) 100%);
+        }
+
+        .features-hdr {
+            text-align: center;
+            margin-bottom: 60px;
+        }
+
+        .features-hdr .section-sub {
+            margin: 0 auto;
+        }
+
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .feat-card {
+            background: rgba(13, 46, 26, 0.5);
+            border: 1px solid rgba(26, 162, 96, 0.14);
+            border-radius: 16px;
+            padding: 28px;
+            transition: all 0.25s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .feat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cg), transparent);
+            opacity: 0;
+            transition: opacity 0.25s;
+        }
+
+        .feat-card:hover {
+            border-color: rgba(26, 162, 96, 0.3);
+            background: rgba(13, 46, 26, 0.7);
+            transform: translateY(-3px);
+            box-shadow: 0 16px 40px rgba(0, 0, 0, 0.3), 0 0 0 1px rgba(26, 162, 96, 0.15);
+        }
+
+        .feat-card:hover::before {
+            opacity: 1;
+        }
+
+        .feat-icon {
+            width: 46px;
+            height: 46px;
+            background: rgba(26, 162, 96, 0.15);
+            border: 1px solid rgba(26, 162, 96, 0.25);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 18px;
+        }
+
+        .feat-icon svg {
+            width: 20px;
+            height: 20px;
+            color: var(--cg-light);
+        }
+
+        .feat-title {
+            font-family: 'Sora', sans-serif;
+            font-size: 15.5px;
+            font-weight: 700;
+            color: var(--white);
+            margin-bottom: 9px;
+            letter-spacing: -0.2px;
+        }
+
+        .feat-body {
+            font-size: 13px;
+            color: rgba(160, 200, 180, 0.65);
+            line-height: 1.7;
+        }
+
+        /* ── HOW IT WORKS ── */
+        .how {
+            background: rgba(7, 26, 15, 0.6);
+            border-top: 1px solid rgba(26, 162, 96, 0.1);
+            border-bottom: 1px solid rgba(26, 162, 96, 0.1);
+        }
+
+        .how-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 80px;
+            align-items: center;
+        }
+
+        .how-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 0;
+        }
+
+        .step {
+            display: flex;
+            gap: 20px;
+            align-items: flex-start;
+            position: relative;
+        }
+
+        .step:not(:last-child)::after {
+            content: '';
+            position: absolute;
+            left: 19px;
+            top: 46px;
+            bottom: -8px;
+            width: 1px;
+            background: rgba(26, 162, 96, 0.2);
+        }
+
+        .step-num {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: rgba(26, 162, 96, 0.12);
+            border: 1.5px solid rgba(26, 162, 96, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Sora', sans-serif;
+            font-size: 13px;
+            font-weight: 800;
+            color: var(--cg-light);
+            flex-shrink: 0;
+        }
+
+        .step-content {
+            padding-bottom: 32px;
+        }
+
+        .step-title {
+            font-family: 'Sora', sans-serif;
+            font-size: 14.5px;
+            font-weight: 700;
+            color: var(--white);
+            margin-bottom: 6px;
+        }
+
+        .step-body {
+            font-size: 13px;
+            color: rgba(160, 200, 180, 0.6);
+            line-height: 1.65;
+        }
+
+        /* Role cards */
+        .roles-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .role-card {
+            background: rgba(13, 46, 26, 0.5);
+            border: 1px solid rgba(26, 162, 96, 0.15);
+            border-radius: 12px;
+            padding: 16px 18px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            transition: all 0.2s;
+        }
+
+        .role-card:hover {
+            border-color: rgba(26, 162, 96, 0.35);
+            background: rgba(13, 46, 26, 0.75);
+        }
+
+        .role-av {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+            font-weight: 800;
+            flex-shrink: 0;
+        }
+
+        .role-info-name {
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--white);
+        }
+
+        .role-info-desc {
+            font-size: 11.5px;
+            color: rgba(160, 200, 180, 0.6);
+            margin-top: 2px;
+        }
+
+        .role-badge {
+            margin-left: auto;
+            font-size: 10px;
+            font-weight: 700;
+            padding: 3px 10px;
+            border-radius: 20px;
+            background: rgba(26, 162, 96, 0.12);
+            border: 1px solid rgba(26, 162, 96, 0.25);
+            color: var(--cg-light);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+
+        /* ── DEPARTMENTS ── */
+        .departments .section-inner {
+            text-align: center;
+        }
+
+        .dept-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-top: 48px;
+        }
+
+        .dept-card {
+            background: rgba(13, 46, 26, 0.5);
+            border: 1px solid rgba(26, 162, 96, 0.13);
+            border-radius: 14px;
+            padding: 24px 18px;
+            text-align: center;
+            transition: all 0.25s;
+        }
+
+        .dept-card:hover {
+            border-color: rgba(26, 162, 96, 0.3);
+            background: rgba(13, 46, 26, 0.7);
+            transform: translateY(-2px);
+        }
+
+        .dept-icon {
+            width: 48px;
+            height: 48px;
+            margin: 0 auto 12px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dept-icon svg {
+            width: 22px;
+            height: 22px;
+        }
+
+        .dept-name {
+            font-family: 'Sora', sans-serif;
+            font-size: 13.5px;
+            font-weight: 700;
+            color: var(--white);
+            margin-bottom: 5px;
+        }
+
+        .dept-desc {
+            font-size: 11.5px;
+            color: rgba(160, 200, 180, 0.55);
+            line-height: 1.55;
+        }
+
+        /* ── TESTIMONIAL ── */
+        .testimonials {
+            background: linear-gradient(180deg, rgba(13, 46, 26, 0.4) 0%, rgba(7, 26, 15, 0.6) 100%);
+            border-top: 1px solid rgba(26, 162, 96, 0.1);
+        }
+
+        .testimonials .section-inner {
+            text-align: center;
+        }
+
+        .testi-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+            margin-top: 48px;
+        }
+
+        .testi-card {
+            background: rgba(13, 46, 26, 0.55);
+            border: 1px solid rgba(26, 162, 96, 0.13);
+            border-radius: 16px;
+            padding: 26px;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .testi-card:hover {
+            border-color: rgba(26, 162, 96, 0.28);
+        }
+
+        .testi-stars {
+            color: var(--gold);
+            font-size: 14px;
+            margin-bottom: 14px;
+            letter-spacing: 2px;
+        }
+
+        .testi-text {
+            font-size: 13px;
+            color: rgba(200, 230, 215, 0.8);
+            line-height: 1.75;
+            font-style: italic;
+            margin-bottom: 18px;
+        }
+
+        .testi-author {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .testi-av {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 800;
+        }
+
+        .testi-name {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--white);
+        }
+
+        .testi-role {
+            font-size: 11px;
+            color: rgba(160, 200, 180, 0.55);
+            margin-top: 1px;
+        }
+
+        /* ── CTA SECTION ── */
+        .cta-section {
+            padding: 0 48px 90px;
+        }
+
+        .cta-inner {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        .cta-card {
+            background: linear-gradient(135deg, rgba(26, 162, 96, 0.22) 0%, rgba(13, 46, 26, 0.8) 60%);
+            border: 1px solid rgba(26, 162, 96, 0.25);
+            border-radius: 24px;
+            padding: 64px 60px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .cta-card::before {
+            content: '';
+            position: absolute;
+            top: -60%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 500px;
+            height: 400px;
+            background: radial-gradient(ellipse, rgba(26, 162, 96, 0.25) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        .cta-title {
+            font-family: 'Sora', sans-serif;
+            font-size: clamp(24px, 4vw, 40px);
+            font-weight: 800;
+            color: var(--white);
+            margin-bottom: 14px;
+            letter-spacing: -0.6px;
+            position: relative;
+        }
+
+        .cta-sub {
+            font-size: 16px;
+            color: rgba(180, 220, 200, 0.65);
+            margin-bottom: 36px;
+            position: relative;
+        }
+
+        .cta-actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            position: relative;
+        }
+
+        /* ── FOOTER ── */
+        footer {
+            background: rgba(7, 26, 15, 0.9);
+            border-top: 1px solid rgba(26, 162, 96, 0.1);
+            padding: 40px 48px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            position: relative;
+            z-index: 2;
+            flex-wrap: wrap;
+        }
+
+        .footer-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .footer-name {
+            font-family: 'Sora', sans-serif;
+            font-size: 14px;
+            font-weight: 800;
+            color: var(--white);
+        }
+
+        .footer-sub {
+            font-size: 11px;
+            color: rgba(120, 170, 145, 0.6);
+            margin-top: 1px;
+        }
+
+        .footer-center {
+            font-size: 12px;
+            color: rgba(120, 170, 145, 0.5);
+            text-align: center;
+        }
+
+        .footer-right {
+            display: flex;
+            gap: 24px;
+        }
+
+        .footer-right a {
+            font-size: 12px;
+            color: rgba(160, 200, 180, 0.5);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .footer-right a:hover {
+            color: rgba(200, 235, 215, 0.85);
+        }
+
+        /* ── RESPONSIVE ── */
+        @media (max-width: 900px) {
+            nav {
+                padding: 16px 20px;
+            }
+
+            .nav-links {
+                display: none;
+            }
+
+            .section-inner {
+                padding: 60px 20px;
+            }
+
+            .features-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .how-layout {
+                grid-template-columns: 1fr;
+                gap: 40px;
+            }
+
+            .dept-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .testi-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .stats-strip {
+                grid-template-columns: repeat(2, 1fr);
+                padding: 28px 20px;
+            }
+
+            .cta-card {
+                padding: 40px 24px;
+            }
+
+            .cta-section {
+                padding: 0 20px 60px;
+            }
+
+            footer {
+                padding: 28px 20px;
+                flex-direction: column;
+                text-align: center;
+            }
+
+            .footer-right {
+                justify-content: center;
+            }
+
+            .mockup-stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .mockup-body {
+                grid-template-columns: 1fr;
+            }
+
+            .mockup-sidebar {
+                display: none;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .features-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .dept-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .hero-title {
+                font-size: 34px;
+            }
+
+            .btn-hero-primary,
+            .btn-hero-ghost {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .hero-actions {
+                flex-direction: column;
+            }
+
+            .stats-strip {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .btn-nav-ghost {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- NAV -->
+    <nav>
+        <a href="#" class="nav-brand">
+            <div class="nav-logo">
+<img src="logo2.png" alt="Company Logo" width="35" height="30">
+            </div>
+            <span class="nav-name">ConcernTrack</span>
+        </a>
+        <ul class="nav-links">
+            <li><a href="#features">Features</a></li>
+            <li><a href="#how">How It Works</a></li>
+            <li><a href="#departments">Departments</a></li>
+        </ul>
+        <div class="nav-cta">
+            <a href="login.html" class="btn-nav btn-nav-ghost">Sign In</a>
+            <a href="register.html" class="btn-nav btn-nav-solid">Get Started</a>
+        </div>
+    </nav>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-glow"></div>
+        <div class="hero-grid"></div>
+        <div style="width:100%; display:flex; flex-direction:column; align-items:center;">
+            <div class="hero-inner">
+                <div class="hero-badge">
+                    <div class="hero-badge-dot"></div>
+                    Student Concern Management System
+                </div>
+                <h1 class="hero-title">
+                    Your concerns,<br>
+                    <span class="highlight">resolved faster.</span>
+                </h1>
+                <p class="hero-sub">
+                    ConcernTrack streamlines the way students raise issues and how departments respond — bringing
+                    transparency, accountability, and speed to every submission.
+                </p>
+                <div class="hero-actions">
+                    <a href="register.html" class="btn-hero-primary">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round">
+                            <path d="M5 12h14M12 5l7 7-7 7" />
+                        </svg>
+                        Register as Student
+                    </a>
+                    <a href="#how" class="btn-hero-ghost">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="10" />
+                            <path d="M12 8v4l3 3" />
+                        </svg>
+                        See how it works
+                    </a>
+                </div>
+            </div>
+
+            <!-- Mockup -->
+            <div class="hero-mockup-wrap">
+                <div class="hero-mockup">
+                    <div class="mockup-bar">
+                        <div class="mockup-dot"></div>
+                        <div class="mockup-dot"></div>
+                        <div class="mockup-dot"></div>
+                        <div class="mockup-url">concerntrack.edu.ph/dashboard</div>
+                    </div>
+                    <div class="mockup-body">
+                        <div class="mockup-sidebar">
+                            <div class="mockup-sb-header">
+                                <div class="mockup-sb-name">Maria Santos</div>
+                                <div class="mockup-sb-id">ID: 20-2024-0042</div>
+                            </div>
+                            <div class="mockup-nav-item active">
+                                <div class="mockup-nav-dot"></div> Dashboard
+                            </div>
+                            <div class="mockup-nav-item">
+                                <div class="mockup-nav-dot"></div> My Concerns
+                            </div>
+                            <div class="mockup-nav-item">
+                                <div class="mockup-nav-dot"></div> Submit New
+                            </div>
+                            <div class="mockup-nav-item">
+                                <div class="mockup-nav-dot"></div> Notifications
+                            </div>
+                        </div>
+                        <div class="mockup-content">
+                            <div class="mockup-stats">
+                                <div class="mockup-stat">
+                                    <div class="mockup-stat-label">Total</div>
+                                    <div class="mockup-stat-val">12</div>
+                                </div>
+                                <div class="mockup-stat">
+                                    <div class="mockup-stat-label">Pending</div>
+                                    <div class="mockup-stat-val">3</div>
+                                </div>
+                                <div class="mockup-stat">
+                                    <div class="mockup-stat-label">In Progress</div>
+                                    <div class="mockup-stat-val">2</div>
+                                </div>
+                                <div class="mockup-stat">
+                                    <div class="mockup-stat-label">Resolved</div>
+                                    <div class="mockup-stat-val">7</div>
+                                </div>
+                            </div>
+                            <div class="mockup-table">
+                                <div class="mockup-thead">
+                                    <span>Ticket</span>
+                                    <span>Subject</span>
+                                    <span>Department</span>
+                                    <span>Status</span>
+                                </div>
+                                <div class="mockup-trow">
+                                    <span class="mockup-tcell">#TKT-087</span>
+                                    <span class="mockup-tcell">Scholarship clearance</span>
+                                    <span class="mockup-tcell">Registrar</span>
+                                    <span class="mockup-tcell"><span class="mockup-pill mockup-pill-progress">In
+                                            Progress</span></span>
+                                </div>
+                                <div class="mockup-trow">
+                                    <span class="mockup-tcell">#TKT-086</span>
+                                    <span class="mockup-tcell">Tuition billing error</span>
+                                    <span class="mockup-tcell">Accounting</span>
+                                    <span class="mockup-tcell"><span
+                                            class="mockup-pill mockup-pill-pending">Pending</span></span>
+                                </div>
+                                <div class="mockup-trow">
+                                    <span class="mockup-tcell">#TKT-085</span>
+                                    <span class="mockup-tcell">Student</span>
+                                    <span class="mockup-tcell">SASC</span>
+                                    <span class="mockup-tcell"><span
+                                            class="mockup-pill mockup-pill-resolved">Resolved</span></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+
+    <!-- FEATURES -->
+    <section class="features" id="features">
+        <div class="section-inner">
+            <div class="features-hdr">
+                <span class="section-eyebrow">Features</span>
+                <h2 class="section-title">Everything students and staff need</h2>
+                <p class="section-sub">From concern submission to final resolution — one platform that keeps everyone in
+                    the loop.</p>
+            </div>
+            <div class="features-grid">
+                <div class="feat-card">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z" />
+                            <polyline points="14 2 14 8 20 8" />
+                        </svg>
+                    </div>
+                    <div class="feat-title">Easy Concern Submission</div>
+                    <div class="feat-body">Students submit concerns with a subject, category, detailed description, and
+                        an optional photo attachment — automatically routed to the correct department.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <path d="M22 12h-4l-3 9L9 3l-3 9H2" />
+                        </svg>
+                    </div>
+                    <div class="feat-title">Live Status Tracking</div>
+                    <div class="feat-body">Track every concern in real time — Pending, In Progress, Resolved, or
+                        Rejected. Students are always in the know.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                        </svg>
+                    </div>
+                    <div class="feat-title">Threaded Messaging</div>
+                    <div class="feat-body">Students and staff communicate directly within each concern thread — no
+                        emails lost, no context dropped.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+                        </svg>
+                    </div>
+                    <div class="feat-title">Role-Based Access</div>
+                    <div class="feat-body">Separate dashboards for Students, Accounting, Registrar, SASC, and Admin —
+                        each with relevant tools and data visibility.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <rect x="3" y="3" width="7" height="7" />
+                            <rect x="14" y="3" width="7" height="7" />
+                            <rect x="14" y="14" width="7" height="7" />
+                            <rect x="3" y="14" width="7" height="7" />
+                        </svg>
+                    </div>
+                    <div class="feat-title">Admin Overview</div>
+                    <div class="feat-body">Administrators manage all user accounts, monitor system-wide concern traffic,
+                        post announcements, and generate reports.</div>
+                </div>
+                <div class="feat-card">
+                    <div class="feat-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                            stroke-linecap="round">
+                            <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                            <path d="M13.73 21a2 2 0 01-3.46 0" />
+                        </svg>
+                    </div>
+                    <div class="feat-title">Announcements &amp; Notifications</div>
+                    <div class="feat-body">Admins broadcast system-wide announcements to all users or specific groups.
+                        Students receive in-app notifications on every ticket status change.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS -->
+    <section class="how" id="how">
+        <div class="section-inner">
+            <div class="how-layout">
+                <div>
+                    <span class="section-eyebrow">How It Works</span>
+                    <h2 class="section-title">From submission to resolution</h2>
+                    <p class="section-sub" style="margin-bottom: 44px;">A straightforward flow that keeps both students
+                        and staff aligned throughout the process.</p>
+                    <div class="how-steps">
+                        <div class="step">
+                            <div class="step-num">1</div>
+                            <div class="step-content">
+                                <div class="step-title">Register & Sign In</div>
+                                <div class="step-body">Students register with their 8-digit student ID and official
+                                    <strong style="color:rgba(200,235,215,0.85);">@uv.edu.ph</strong> school email —
+                                    verified via a one-time OTP code. Staff accounts are pre-configured by the
+                                    administrator.
+                                </div>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-num">2</div>
+                            <div class="step-content">
+                                <div class="step-title">Submit a Concern</div>
+                                <div class="step-body">Fill out the concern form — select the department, describe the
+                                    issue, set priority, and attach supporting files if needed.</div>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-num">3</div>
+                            <div class="step-content">
+                                <div class="step-title">Staff Reviews & Responds</div>
+                                <div class="step-body">The assigned department receives the concern, updates its status,
+                                    and communicates with the student via the message thread.</div>
+                            </div>
+                        </div>
+                        <div class="step">
+                            <div class="step-num">4</div>
+                            <div class="step-content">
+                                <div class="step-title">Track & Get Notified</div>
+                                <div class="step-body">Students receive notifications on every status change and can
+                                    monitor progress from their personal dashboard.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div>
+                    <div
+                        style="margin-bottom: 14px; font-size: 11px; color: rgba(160,200,180,0.5); text-transform: uppercase; letter-spacing: 0.08em; font-weight: 700;">
+                        System Users</div>
+                    <div class="roles-grid">
+                        <div class="role-card">
+                            <div class="role-av" style="background: rgba(26,162,96,0.15); color: #22c773;">ST</div>
+                            <div>
+                                <div class="role-info-name">Student</div>
+                                <div class="role-info-desc">Submit concerns, track status, message staff</div>
+                            </div>
+                            <div class="role-badge">Portal</div>
+                        </div>
+                        <div class="role-card">
+                            <div class="role-av" style="background: rgba(37,99,235,0.18); color: #60a5fa;">AC</div>
+                            <div>
+                                <div class="role-info-name">Accounting</div>
+                                <div class="role-info-desc">Handle billing, fees & financial concerns</div>
+                            </div>
+                            <div class="role-badge">Staff</div>
+                        </div>
+                        <div class="role-card">
+                            <div class="role-av" style="background: rgba(240,180,41,0.18); color: #fbbf24;">RG</div>
+                            <div>
+                                <div class="role-info-name">Registrar</div>
+                                <div class="role-info-desc">Manage enrollment & academic records</div>
+                            </div>
+                            <div class="role-badge">Staff</div>
+                        </div>
+                        <div class="role-card">
+                            <div class="role-av" style="background: rgba(109,40,217,0.18); color: #a78bfa;">SC</div>
+                            <div>
+                                <div class="role-info-name">SASC</div>
+                                <div class="role-info-desc">Student affairs, welfare &amp; non-academic concerns</div>
+                            </div>
+                            <div class="role-badge">Staff</div>
+                        </div>
+                        <div class="role-card">
+                            <div class="role-av" style="background: rgba(139,92,246,0.18); color: #a78bfa;">AD</div>
+                            <div>
+                                <div class="role-info-name">Administrator</div>
+                                <div class="role-info-desc">Oversee system, users & all departments</div>
+                            </div>
+                            <div class="role-badge">Admin</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- DEPARTMENTS -->
+    <section class="departments" id="departments">
+        <div class="section-inner">
+            <span class="section-eyebrow">Departments</span>
+            <h2 class="section-title">Routed to the right office</h2>
+            <p class="section-sub" style="margin: 0 auto;">Every concern goes directly to the department best equipped
+                to handle it.</p>
+            <div class="dept-grid">
+                <div class="dept-card">
+                    <div class="dept-icon" style="background: rgba(37,99,235,0.15);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2" stroke-linecap="round">
+                            <rect x="2" y="3" width="20" height="14" rx="2" />
+                            <line x1="8" y1="21" x2="16" y2="21" />
+                            <line x1="12" y1="17" x2="12" y2="21" />
+                        </svg>
+                    </div>
+                    <div class="dept-name">Accounting</div>
+                    <div class="dept-desc">Tuition, fees, scholarships, and billing discrepancies</div>
+                </div>
+                <div class="dept-card">
+                    <div class="dept-icon" style="background: rgba(240,180,41,0.15);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2" stroke-linecap="round">
+                            <path d="M4 19.5A2.5 2.5 0 016.5 17H20" />
+                            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z" />
+                        </svg>
+                    </div>
+                    <div class="dept-name">Registrar</div>
+                    <div class="dept-desc">Enrollment, clearances, transcripts, and records</div>
+                </div>
+                <div class="dept-card">
+                    <div class="dept-icon" style="background: rgba(109,40,217,0.15);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round">
+                            <path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+                            <circle cx="9" cy="7" r="4" />
+                            <path d="M23 21v-2a4 4 0 00-3-3.87" />
+                            <path d="M16 3.13a4 4 0 010 7.75" />
+                        </svg>
+                    </div>
+                    <div class="dept-name">SASC</div>
+                    <div class="dept-desc">Student affairs, welfare, and non-academic concerns</div>
+                </div>
+                <div class="dept-card">
+                    <div class="dept-icon" style="background: rgba(139,92,246,0.15);">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2" stroke-linecap="round">
+                            <circle cx="12" cy="12" r="3" />
+                            <path d="M19.07 4.93a10 10 0 010 14.14M4.93 4.93a10 10 0 000 14.14" />
+                        </svg>
+                    </div>
+                    <div class="dept-name">Administrator</div>
+                    <div class="dept-desc">System oversight, user management &amp; platform administration</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+
+
+    <!-- CTA -->
+    <div class="cta-section">
+        <div class="cta-inner">
+            <div class="cta-card">
+                <h2 class="cta-title">Ready to get started?</h2>
+                <p class="cta-sub">Join ConcernTrack and experience a smarter way to raise and resolve student concerns.
+                </p>
+                <div class="cta-actions">
+                    <a href="register.html" class="btn-hero-primary">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="2.5" stroke-linecap="round">
+                            <path d="M5 12h14M12 5l7 7-7 7" />
+                        </svg>
+                        Register as Student
+                    </a>
+                    <a href="login.html" class="btn-hero-ghost">
+                        Sign In to Your Account
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer>
+        <div class="footer-brand">
+            <div class="nav-logo">
+<img src="logo2.png" alt="Company Logo" width="30" height="25">
+
+            </div>
+            <div>
+                <div class="footer-name">ConcernTrack</div>
+                <div class="footer-sub">Student Concern Management System</div>
+            </div>
+        </div>
+        <div class="footer-center">
+            © 2025–2026 ConcernTrack &nbsp;·&nbsp; University of the Visayas &nbsp;·&nbsp; All rights reserved
+        </div>
+        <div class="footer-right">
+            <a href="login.html">Sign In</a>
+            <a href="register.html">Register</a>
+            <a href="#features">Features</a>
+        </div>
+    </footer>
+
+</body>
+
+</html>
